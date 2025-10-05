@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>인슐린 저항성 예측 설문</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Inter 폰트 설정 */
+        html { font-family: 'Inter', sans-serif; }
+        /* 모바일 환경 최적화를 위한 중앙 정렬 및 최대 폭 설정 */
+        body {
+            background-color: #f8f8f8;
+            padding: 1rem;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+        }
+        #app-container {
+            width: 100%;
+            max-width: 480px; /* 모바일 환경에 최적화된 최대 폭 */
+            background-color: #ffffff;
+            border-radius: 1.5rem; /* 둥근 모서리 */
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.05);
+            padding: 1.5rem;
+        }
+        /* 라디오 버튼 컨테이너 스타일 */
+        .question-option {
+            padding: 0.75rem;
+            border: 1px solid #e5e7eb;
+            border-radius: 0.5rem;
+            margin-bottom: 0.5rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+        }
+        .question-option:hover {
+            background-color: #f3f4f6;
+        }
+        input[type="radio"]:checked + span {
+            font-weight: 600;
+            color: #10b981; /* 에메랄드 색상 */
+        }
+        input[type="radio"]:checked ~ .question-option {
+            border-color: #10b981;
+            background-color: #ecfdf5;
+        }
+    </style>
+</head>
+<body>
+    <div id="app-container">
+        <header class="text-center mb-6">
+            <h1 class="text-3xl font-bold text-gray-800">인슐린 저항성 예측 설문</h1>
+            <p class="text-sm text-gray-500 mt-2">생활 습관 기반 예측 위험도 확인</p>
+        </header>
+
+        <!-- 결과 표시를 위한 Hidden Box -->
+        <div id="result-box" class="hidden p-6 mb-6 rounded-xl border-4 border-emerald-300 bg-emerald-50 transition-all duration-300">
+            <h2 class="text-xl font-semibold text-emerald-700 mb-3">예측 결과</h2>
+            <p class="text-lg font-bold text-gray-800 mb-2">총 점수: <span id="prediction-score" class="text-2xl ml-2 text-indigo-600"></span>점</p>
+            <p class="text-md text-gray-700 mb-4">예측 위험도: <span id="prediction-status" class="font-bold ml-1"></span></p>
+
+            <!-- ⚠️ 새로 추가된 안내 문구 -->
+            <div class="p-3 text-sm text-gray-700 bg-yellow-100 rounded-lg mb-4 border border-yellow-300">
+                <p class="font-semibold text-yellow-800 mb-1">💡 결과 전송 시 유의사항</p>
+                <p>결과 전송 버튼을 누르면 이메일 앱으로 이동하며, 다시 돌아올 때 **이 페이지가 새로고침될 수 있습니다.** 전송 실패 및 데이터 손실 방지를 위해, **먼저 [결과 복사하기] 버튼을 눌러 내용을 저장**해 주세요.</p>
+            </div>
+            <!-- --------------------- -->
+
+            <div class="flex space-x-2 mt-4">
+                <!-- 결과 복사 버튼 (1순위 사용 권장) -->
+                <button onclick="copyToClipboard()" id="copy-button"
+                        class="flex-1 bg-yellow-500 hover:bg-yellow-600 text-white font-bold py-3 px-4 rounded-xl transition duration-150 shadow-md hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:ring-opacity-50">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 inline-block mr-1" viewBox="0 0 20 20" fill="currentColor">
+                        <path d="M7 9a2 2 0 012-2h6a2 2 0 012 2v6a2 2 0 01-2 2H9a2 2 0 01-2-2V9z" />
+                        <path d="M5 3a2 2 0 00-2 2v6a2 2 0 002 2V5h6a2 2 0 00-2-2H5z" />
+                    </svg>
+                    결과 복사하기
+                </button>
+
+                <!-- 이메일 전송 버튼 (2순위 사용 권장) -->
+                <button onclick="sendEmail()" id="email-button"
+                        class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-xl transition duration-150 shadow-md hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 inline-block mr-1" viewBox="0 0 20 20" fill="currentColor">
+                        <path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z" />
+                        <path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z" />
+                    </svg>
+                    한의원에 결과 전송
+                </button>
+            </div>
+        </div>
+
+        <!-- 설문 항목 섹션 -->
+        <div id="survey-section" class="space-y-6">
+
+            <!-- 질문 1: 복부 비만 및 체중 증가 -->
+            <fieldset class="p-4 border border-gray-200 rounded-lg">
+                <legend class="text-md font-semibold text-gray-800 mb-3 px-2">1. 복부 비만 및 최근 체중 변화</legend>
+                <div class="space-y-2">
+                    <label class="question-option bg-white hover:border-emerald-400">
+                        <input type="radio" name="q1_weight" value="0" class="hidden">
+                        <span class="ml-2 text-gray-600 flex-1">아니오 (체중 변화 없거나 감소)</span>
+                    </label>
+                    <label class="question-option bg-white hover:border-emerald-400">
+                        <input type="radio" name="q1_weight" value="1" class="hidden">
+                        <span class="ml-2 text-gray-600 flex-1">약간 그렇다 (체중 3~5kg 증가 또는 허리 둘레 약간 증가)</span>
+                    </label>
+                    <label class="question-option bg-white hover:border-emerald-400">
+                        <input type="radio" name="q1_weight" value="2" class="hidden">
+                        <span class="ml-2 text-gray-600 flex-1">매우 그렇다 (체중 5kg 이상 증가 또는 복부 비만이 뚜렷함)</span>
+                    </label>
+                </div>
+            </fieldset>
+
+            <!-- 질문 2: 만성 피로 및 식후 졸음 -->
+            <fieldset class="p-4 border border-gray-200 rounded-lg">
+                <legend class="text-md font-semibold text-gray-800 mb-3 px-2">2. 만성 피로 및 활력 저하</legend>
+                <div class="space-y-2">
+                    <label class="question-option bg-white hover:border-emerald-400">
+                        <input type="radio" name="q2_fatigue" value="0" class="hidden">
+                        <span class="ml-2 text-gray-600 flex-1">거의 없다 (일상적인 수준)</span>
+                    </label>
+                    <label class="question-option bg-white hover:border-emerald-400">
+                        <input type="radio" name="q2_fatigue" value="1" class="hidden">
+                        <span class="ml-2 text-gray-600 flex-1">가끔 느낀다 (오후나 식후에 심한 졸음)</span>
+                    </label>
+                    <label class="question-option bg-white hover:border-emerald-400">
+                        <input type="radio" name="q2_fatigue" value="2" class="hidden">
+                        <span class="ml-2 text-gray-600 flex-1">매일 심하게 느낀다 (만성 피로로 일상생활 지장)</span>
+                    </label>
+                </div>
+            </fieldset>
+
+            <!-- 질문 3: 탄수화물/단 음식 갈망 -->
+            <fieldset class="p-4 border border-gray-200 rounded-lg">
+                <legend class="text-md font-semibold text-gray-800 mb-3 px-2">3. 식습관 (단 음식 및 탄수화물 갈망)</legend>
+                <div class="space-y-2">
+                    <label class="question-option bg-white hover:border-emerald-400">
+                        <input type="radio" name="q3_craving" value="0" class="hidden">
+                        <span class="ml-2 text-gray-600 flex-1">아니오 (균형 잡힌 식사 선호)</span>
+                    </label>
+                    <label class="question-option bg-white hover:border-emerald-400">
+                        <input type="radio" name="q3_craving" value="1" class="hidden">
+                        <span class="ml-2 text-gray-600 flex-1">가끔 그렇다 (스트레스 시 단 음식 갈망)</span>
+                    </label>
+                    <label class="question-option bg-white hover:border-emerald-400">
+                        <input type="radio" name="q3_craving" value="2" class="hidden">
+                        <span class="ml-2 text-gray-600 flex-1">자주/심하게 그렇다 (식사 후에도 밥/빵/면/단것을 꼭 먹어야 함)</span>
+                    </label>
+                </div>
+            </fieldset>
+
+            <!-- 질문 4: 가족력 -->
+            <fieldset class="p-4 border border-gray-200 rounded-lg">
+                <legend class="text-md font-semibold text-gray-800 mb-3 px-2">4. 가족력 (당뇨병, 고혈압, 심장병)</legend>
+                <div class="space-y-2">
+                    <label class="question-option bg-white hover:border-emerald-400">
+                        <input type="radio" name="q4_family" value="0" class="hidden">
+                        <span class="ml-2 text-gray-600 flex-1">없다</span>
+                    </label>
+                    <label class="question-option bg-white hover:border-emerald-400">
+                        <input type="radio" name="q4_family" value="2" class="hidden">
+                        <span class="ml-2 text-gray-600 flex-1">있다 (부모/형제자매 중 한 분이라도 해당 질환이 있음)</span>
+                    </label>
+                </div>
+            </fieldset>
+
+            <!-- 계산 버튼 -->
+            <button onclick="calculateScore()"
+                    class="w-full bg-indigo-500 hover:bg-indigo-600 text-white font-bold py-3 px-4 rounded-xl transition duration-150 shadow-lg hover:shadow-xl focus:outline-none focus:ring-4 focus:ring-indigo-500 focus:ring-opacity-50 mt-6">
+                인슐린 저항성 예측 점수 확인
+            </button>
+        </div>
+
+        <!-- 안내 및 주의사항 -->
+        <footer class="mt-8 pt-4 border-t border-gray-200">
+            <h3 class="text-sm font-semibold text-gray-700 mb-2">예측 점수 기준 및 참고사항</h3>
+            <ul class="text-xs text-gray-500 space-y-1 list-disc pl-4">
+                <li>총점 범위: 0점 ~ 8점</li>
+                <li>점수는 인슐린 저항성과 관련된 주요 생활 습관 및 증상 위험 요소를 바탕으로 매겨집니다.</li>
+                <li>**경고:** 이 설문은 참고용이며, 정확한 진단은 반드시 공복 혈당, 인슐린 검사 등 전문 의료기관의 검진을 통해 받으셔야 합니다.</li>
+            </ul>
+        </footer>
+    </div>
+
+    <script>
+        // 한의원 이메일 주소 설정
+        const HANUIWON_EMAIL = "port0312@naver.com";
+
+        /**
+         * 설문 점수를 계산하고 결과를 화면에 표시하는 함수입니다.
+         */
+        function calculateScore() {
+            let totalScore = 0;
+            const questionNames = ['q1_weight', 'q2_fatigue', 'q3_craving', 'q4_family'];
+            let isAllAnswered = true;
+            
+            // 1. 모든 질문에 대한 응답 점수 합산
+            questionNames.forEach(name => {
+                const checkedRadio = document.querySelector(`input[name="${name}"]:checked`);
+                if (checkedRadio) {
+                    totalScore += parseInt(checkedRadio.value, 10);
+                } else {
+                    isAllAnswered = false;
+                }
+            });
+
+            // 2. 입력값 검증 (모든 항목 응답 필수)
+            if (!isAllAnswered) {
+                displayMessage('모든 항목에 응답해 주세요.', 'bg-red-100 border-red-400 text-red-700');
+                document.getElementById('result-box').classList.add('hidden');
+                return;
+            }
+
+            // 3. 판정 기준 설정 (0-8점 기준)
+            let statusText = '';
+            let statusColor = 'text-green-600';
+            let borderColor = 'border-emerald-300';
+            let comment = '';
+
+            if (totalScore <= 2) {
+                statusText = '저위험 (생활습관 양호)';
+                statusColor = 'text-green-600';
+                borderColor = 'border-emerald-300';
+                comment = '현재 위험도가 낮습니다. 좋은 생활 습관을 유지하세요.';
+            } else if (totalScore >= 3 && totalScore <= 5) {
+                statusText = '보통 위험 (주의 필요)';
+                statusColor = 'text-yellow-600';
+                borderColor = 'border-yellow-300';
+                comment = '일부 위험 요소를 가지고 있습니다. 식단 및 활동량 개선을 고려해 보세요.';
+            } else { // totalScore >= 6
+                statusText = '고위험 (전문 상담 강력 권고)';
+                statusColor = 'text-red-600';
+                borderColor = 'border-red-500';
+                comment = '인슐린 저항성이 높을 가능성이 있습니다. 반드시 한의원이나 전문의와 상담하고 정밀 검사를 받아보세요.';
+            }
+
+            // 4. 결과 표시 업데이트
+            document.getElementById('prediction-score').textContent = totalScore;
+            document.getElementById('prediction-status').textContent = statusText;
+            document.getElementById('prediction-status').className = 'font-bold ml-1 ' + statusColor;
+
+            // 5. 결과 상자 스타일 및 표시
+            const resultBox = document.getElementById('result-box');
+            resultBox.classList.remove('hidden', 'border-emerald-300', 'border-yellow-300', 'border-red-500');
+            resultBox.classList.add(borderColor, 'bg-white'); // 배경색 다시 설정
+            
+            // 이메일 전송을 위한 최종 결과 코멘트 저장
+            window.finalComment = comment;
+            window.finalStatus = statusText;
+
+            // 오류 메시지 초기화
+            removeMessage();
+        }
+
+        /**
+         * 이메일 본문에 들어갈 전체 텍스트를 생성하여 반환합니다.
+         */
+        function generateEmailBody() {
+            const score = document.getElementById('prediction-score').textContent;
+            const statusText = window.finalStatus || '알 수 없음';
+            const comment = window.finalComment || '결과를 확인하고 이메일을 전송합니다.';
+            const currentDate = new Date().toLocaleDateString('ko-KR');
+            
+            // 사용자가 선택한 응답 목록 생성
+            const questionNames = ['q1_weight', 'q2_fatigue', 'q3_craving', 'q4_family'];
+            let answers = [];
+            questionNames.forEach((name, index) => {
+                const checkedRadio = document.querySelector(`input[name="${name}"]:checked`);
+                // 응답 옵션 텍스트를 가져옴
+                const answerText = checkedRadio ? checkedRadio.nextElementSibling.textContent.trim() : '미응답';
+                // 질문 제목을 가져옴 (간소화)
+                const questionLegend = document.querySelector(`input[name="${name}"]`).closest('fieldset').querySelector('legend').textContent.replace(/^\d\.\s*/, '').trim();
+
+                answers.push(`[${questionLegend}] : ${answerText}`);
+            });
+            const answerList = answers.join('\n');
+
+
+            // 이메일/복사용 본문 작성
+            const body = `[${currentDate} 인슐린 저항성 예측 설문 결과]\n` +
+                         `--------------------------------------------------\n` +
+                         `[환자 응답 내역]\n` +
+                         `${answerList}\n` +
+                         `--------------------------------------------------\n` +
+                         `[최종 결과 요약]\n` +
+                         `총 예측 점수: ${score}점\n` +
+                         `예측 위험도: ${statusText}\n\n` +
+                         `-> 한의원 권고 사항: ${comment}\n\n` +
+                         `*본 설문은 참고용이며, 정확한 진단은 전문 상담을 통해 이루어져야 합니다.`;
+            return body;
+        }
+
+        /**
+         * 결과를 이메일로 전송하기 위한 mailto 링크를 생성하고 실행합니다.
+         */
+        function sendEmail() {
+            if (!document.getElementById('prediction-score').textContent) {
+                 displayMessage('먼저 "예측 점수 확인" 버튼을 눌러 결과를 계산해 주세요.', 'bg-yellow-100 border-yellow-400 text-yellow-700');
+                 return;
+            }
+            
+            const body = generateEmailBody();
+            const currentDate = new Date().toLocaleDateString('ko-KR');
+            
+            // 수신인 이메일 주소 고정 (HANUIWON_EMAIL 변수 사용)
+            const recipient = HANUIWON_EMAIL; 
+            const subject = encodeURIComponent(`[환자 설문] ${currentDate} 인슐린 저항성 예측 설문 결과`);
+            const encodedBody = encodeURIComponent(body);
+
+            // mailto 링크 생성: mailto:수신자주소?제목&본문
+            const mailtoLink = `mailto:${recipient}?subject=${subject}&body=${encodedBody}`;
+            window.location.href = mailtoLink;
+        }
+
+        /**
+         * 생성된 결과를 클립보드에 복사합니다.
+         */
+        function copyToClipboard() {
+            if (!document.getElementById('prediction-score').textContent) {
+                 displayMessage('먼저 "예측 점수 확인" 버튼을 눌러 결과를 계산해 주세요.', 'bg-yellow-100 border-yellow-400 text-yellow-700');
+                 return;
+            }
+
+            const textToCopy = generateEmailBody();
+            
+            // execCommand 대신 navigator.clipboard 사용 (모바일 환경에서 더 안정적)
+            try {
+                // navigator.clipboard.writeText는 사용자 동작(클릭) 내에서 호출되어야 함
+                navigator.clipboard.writeText(textToCopy);
+                displayMessage('결과 텍스트가 클립보드에 복사되었습니다. (이메일, 카카오톡 등에 붙여넣기 가능)', 'bg-emerald-100 border-emerald-400 text-emerald-700');
+            } catch (err) {
+                 // 보안 정책 등으로 인해 실패했을 경우 대체 방법 (document.execCommand)
+                const textArea = document.createElement('textarea');
+                textArea.value = textToCopy;
+                document.body.appendChild(textArea);
+                textArea.focus();
+                textArea.select();
+                try {
+                    document.execCommand('copy');
+                    displayMessage('결과 텍스트가 클립보드에 복사되었습니다. (대체 방법 사용)', 'bg-emerald-100 border-emerald-400 text-emerald-700');
+                } catch (err) {
+                    displayMessage('복사 기능이 지원되지 않습니다. 이메일 전송 기능을 사용해 주세요.', 'bg-red-100 border-red-400 text-red-700');
+                }
+                document.body.removeChild(textArea);
+            }
+        }
+
+        /**
+         * 사용자에게 메시지를 표시하는 임시 함수 (alert 대체)
+         */
+        function displayMessage(text, className) {
+            removeMessage();
+            const container = document.getElementById('app-container');
+            const messageElement = document.createElement('div');
+            messageElement.id = 'temp-message';
+            messageElement.className = `p-4 my-4 rounded-xl font-medium shadow-md ${className}`;
+            messageElement.textContent = text;
+            // 계산 버튼 위에 삽입
+            const surveySection = document.getElementById('survey-section');
+            container.insertBefore(messageElement, surveySection.nextElementSibling);
+            
+            // 5초 후 메시지 자동 제거
+            setTimeout(removeMessage, 5000);
+        }
+
+        /**
+         * 표시된 메시지를 제거하는 함수
+         */
+        function removeMessage() {
+            const existingMessage = document.getElementById('temp-message');
+            if (existingMessage) {
+                existingMessage.remove();
+            }
+        }
+    </script>
+</body>
+</html>
+
